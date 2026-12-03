@@ -87,7 +87,7 @@ page_head($e['event_title']);?>
 <?php foreach($crit?:[['portion_name'=>'','criteria_name'=>'','weight_percent'=>'','max_score'=>100]] as $c):?>
 <tr><td><input name="portion[]" value="<?=h($c['portion_name'])?>" placeholder="e.g. Runway"></td><td><input name="cname[]" value="<?=h($c['criteria_name'])?>" required></td>
 <td><input type="number" class="w" name="weight[]" step="0.01" min="0.01" max="100" value="<?=h($c['weight_percent'])?>" required></td>
-<td><input type="number" name="max[]" step="0.01" min="1" value="<?=h($c['max_score'])?>" required></td><td><button type="button" class="link rm">Remove</button></td></tr>
+<td><input type="number" name="max[]" step="0.01" min="1" value="<?=h($c['max_score'])?>" required></td><td><button type="button" class="link danger rm">Remove</button></td></tr>
 <?php endforeach;?></tbody><tfoot><tr><td colspan="2"><button type="button" class="btn ghost" id="addrow">Add criterion</button></td><td colspan="3"><strong id="total">0.00%</strong> <span id="totalmsg" aria-live="polite"></span></td></tr></tfoot></table>
 <?php if($draft):?><button class="btn" id="saverubric">Save rubric</button><?php else:?><p class="muted">The rubric is locked while the event is <?=strtolower($e['status'])?>.</p><?php endif;?></form></section>
 <section class="card"><h2>Board of judges</h2>
@@ -104,7 +104,7 @@ page_head($e['event_title']);?>
 <section class="card" id="entries"><h2><?=$sports?'Participating teams / sections':'Contestants'?></h2>
 <table><thead><tr><th>Photo</th><th>No.</th><th>Name</th><th>LRN</th><th>Grade &amp; section</th><th></th></tr></thead><tbody>
 <?php foreach($con as $c):?><tr><td><img class="avatar" src="<?=h($c['picture_path']?$c['picture_path']:picture_placeholder())?>" alt=""></td><td><?=$c['entry_number']?></td><td><?=h($c['contestant_name'])?></td><td><?=h($c['lrn'])?></td><td><?=h($c['grade_section'])?></td>
-<td class="r"><?php if($draft):?><details><summary>Photo</summary><form method="post" enctype="multipart/form-data" class="stack"><?=csrf_field()?><input type="hidden" name="a" value="picture"><input type="hidden" name="cid" value="<?=$c['contestant_id']?>"><input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required><button class="btn ghost">Upload</button></form></details><form method="post" onsubmit="return confirm('Remove this participant?')"><?=csrf_field()?><input type="hidden" name="a" value="delc"><input type="hidden" name="cid" value="<?=$c['contestant_id']?>"><button class="link">Remove</button></form><?php endif;?></td></tr>
+<td class="r"><?php if($draft):?><details><summary>Photo</summary><form method="post" enctype="multipart/form-data" class="stack"><?=csrf_field()?><input type="hidden" name="a" value="picture"><input type="hidden" name="cid" value="<?=$c['contestant_id']?>"><input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required><button class="btn ghost">Upload</button></form></details><form method="post" onsubmit="return confirm('Remove this participant?')"><?=csrf_field()?><input type="hidden" name="a" value="delc"><input type="hidden" name="cid" value="<?=$c['contestant_id']?>"><button class="link danger">Remove</button></form><?php endif;?></td></tr>
 <?php endforeach;?></tbody></table>
 <?php if($draft):?><form method="post" enctype="multipart/form-data" class="register-form" id="contestant-form"><?=csrf_field()?><input type="hidden" name="a" value="contestant">
 <div class="register-fields">
@@ -114,6 +114,6 @@ page_head($e['event_title']);?>
 <label>Grade and section<input name="section" placeholder="e.g. Grade 12 - DTech"></label>
 <label class="photo-field">Contestant photo <span class="muted">(optional, JPG/PNG/WebP)</span><input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
 </div><div class="register-actions"><button class="btn">Add contestant</button></div></form><?php endif;?></section>
-<?php if($sports):?><p><a class="btn" href="sports.php?event_id=<?=$id?>">Open medal scoring</a></p>
+<?php if($sports):?><p><a class="btn" href="sports.php?event_id=<?=$id?>">View medal standings</a></p>
 <?php elseif($e['status']!=='Draft'):?><section class="card"><h2>Judge progress</h2><div id="progress" data-event="<?=$id?>" data-token="<?=csrf()?>"></div></section><?php endif;?>
 <?php page_foot();

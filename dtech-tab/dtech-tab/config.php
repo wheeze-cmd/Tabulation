@@ -17,6 +17,11 @@ function ensure_schema(){
     FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
     FOREIGN KEY (scorer_id) REFERENCES users(user_id) ON DELETE CASCADE
   ) ENGINE=InnoDB");
+  $db->exec("CREATE TABLE IF NOT EXISTS hidden_reports (
+    event_id INT PRIMARY KEY,
+    hidden_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE
+  ) ENGINE=InnoDB");
 }
 ensure_schema();
 function q($sql,$a=[]){$s=db()->prepare($sql);$s->execute($a);return $s;}
@@ -32,7 +37,7 @@ function flash($m=null){if($m!==null){$_SESSION['f']=$m;return;}$f=$_SESSION['f'
 function get_event($id){return q('SELECT * FROM events WHERE event_id=?',[$id])->fetch();}
 function setting($key,$default=''){return q('SELECT setting_value FROM app_settings WHERE setting_key=?',[$key])->fetchColumn()?:$default;}
 function save_setting($key,$value){q('INSERT INTO app_settings(setting_key,setting_value) VALUES(?,?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)',[$key,$value]);}
-function picture_placeholder(){return BASE.'assets/logo.png';}
+function picture_placeholder(){return BASE.'assets/logo.png?v=3';}
 
 /* Ranking: each judge's total = sum of weighted scores (max 100); final = average of judges; ties share a rank. */
 function ranking($eid){
@@ -57,7 +62,7 @@ function weight_sum($eid){return (float)q('SELECT COALESCE(SUM(weight_percent),0
 
 function page_head($title,$nav=true,$bodyClass=''){$u=user();?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=h($title)?> | DTech Tabulation</title><link rel="stylesheet" href="<?=BASE?>assets/style.css?v=<?=filemtime(__DIR__.'/assets/style.css')?>"></head><body class="<?=h($bodyClass)?>">
-<?php if($nav):?><header class="top"><a class="brand" href="<?=BASE?>index.php"><img src="<?=BASE?>assets/logo.png" alt="DTech"><span>Event Tabulation</span></a>
-<nav><?php if($u):?><span class="who"><?=h($u['full_name'])?> (<?=h($u['role'])?>)</span><a href="<?=BASE?>logout.php">Log out</a><?php endif;?></nav></header><?php endif;?><main><?php
+<?php if($nav):?><header class="top"><a class="brand" href="<?=BASE?>index.php"><img src="<?=BASE?>assets/logo.png?v=3" alt="DTech"><span>Event Tabulation</span></a>
+<nav><?php if($u):?><span class="who"><?=h($u['full_name'])?> (<?=h($u['role'])?>)</span><a class="logout-link" href="<?=BASE?>logout.php" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></a><?php endif;?></nav></header><?php endif;?><main><?php
 $f=flash();if($f)echo '<p class="notice">'.h($f).'</p>';}
-function page_foot($js=''){echo '</main><script src="'.BASE.'assets/app.js"></script>'.$js.'</body></html>';}
+function page_foot($js=''){echo '</main><script src="'.BASE.'assets/app.js?v='.filemtime(__DIR__.'/assets/app.js').'"></script>'.$js.'</body></html>';}

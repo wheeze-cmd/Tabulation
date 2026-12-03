@@ -36,7 +36,7 @@ function celebrate(){
 function renderWinners(winners){
   scr.innerHTML='<div class="podium">'+winners.map(w=>`<div class="r${Number(w.rank)}">
     <span class="place">${Number(w.rank)===1?'FIRST PLACE':Number(w.rank)===2?'SECOND PLACE':'THIRD PLACE'}</span>
-    <img src="${esc(w.picture||'assets/logo.png')}" alt="${esc(w.name)} portrait">
+    <img src="${esc(w.picture||'assets/logo.png?v=3')}" alt="${esc(w.name)} portrait">
     <b>${esc(w.name)}</b><small>Entry ${esc(w.no)} &middot; ${esc(w.section||'No section')}<br><strong>${Number(w.score).toFixed(2)}</strong></small>
   </div>`).join('')+'</div>';
   renderedMode='winners';

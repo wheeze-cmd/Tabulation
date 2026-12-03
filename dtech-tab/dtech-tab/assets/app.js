@@ -1,5 +1,15 @@
 /* Admin interactions: rubric validation, LRN validation, and live progress. */
 (function(){
+const passwordToggle=document.querySelector('[data-password-toggle]');
+if(passwordToggle){
+  const password=document.getElementById(passwordToggle.getAttribute('aria-controls'));
+  if(password)passwordToggle.addEventListener('click',()=>{
+    const show=password.type==='password';
+    password.type=show?'text':'password';
+    passwordToggle.setAttribute('aria-label',show?'Hide password':'Show password');
+    passwordToggle.setAttribute('aria-pressed',String(show));
+  });
+}
 const rows=document.getElementById('rows');
 if(rows){
   const form=document.getElementById('rubric'),tot=document.getElementById('total'),msg=document.getElementById('totalmsg'),btn=document.getElementById('saverubric'),add=document.getElementById('addrow');
