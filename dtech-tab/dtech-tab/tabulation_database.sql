@@ -1,4 +1,4 @@
--- DTech Multi-Event Dynamic Tabulation System | import via phpMyAdmin > Import
+-- DTech Multi-Event Dynamic Tabulation System | tabulation_database.sql | import via phpMyAdmin > Import
 CREATE DATABASE IF NOT EXISTS dtech_tabulation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE dtech_tabulation;
 

@@ -3,7 +3,7 @@ DTech Multi-Event Dynamic Tabulation System (PHP + MySQL, XAMPP)
 SETUP
 1. Start Apache and MySQL in the XAMPP Control Panel.
 2. Copy this folder to C:\xampp\htdocs\dtech-tab
-3. Open http://localhost/phpmyadmin > Import > choose database.sql > Go.
+3. Open http://localhost/phpmyadmin > Import > choose tabulation_database.sql > Go.
    (Creates the dtech_tabulation database, tables, triggers, demo accounts.)
 4. If your MySQL root has a password, edit DB_PASS in config.php.
 5. Open http://localhost/dtech-tab/
