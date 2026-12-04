@@ -1,13 +1,14 @@
-<?php require 'config.php';need('admin');
-$id=(int)($_GET['id']??0);$e=get_event($id);if(!$e){header('Location: index.php');exit;}
+<?php require_once __DIR__.'/config.php';need('admin');
+$embedded=defined('DASHBOARD_EVENT_EMBEDDED')&&DASHBOARD_EVENT_EMBEDDED;
+$id=(int)($embedded?($_GET['event_id']??0):($_GET['id']??0));$e=get_event($id);if(!$e){if($embedded){http_response_code(404);exit('Event not found.');}header('Location: index.php?view=events');exit;}
 $sports=$e['event_type']==='Sports_Tournament';$draft=$e['status']==='Draft';
-if($_SERVER['REQUEST_METHOD']==='POST'){check_csrf();$a=$_POST['a']??'';$me='Location: event.php?id='.$id;
+if($_SERVER['REQUEST_METHOD']==='POST'){check_csrf();$a=$_POST['a']??'';$me=$embedded?'Location: index.php?view=events&event_id='.$id:'Location: event.php?id='.$id;
  if($a==='criteria'&&$draft){$rows=[];$sum=0;
   foreach($_POST['portion']??[] as $i=>$p){$n=trim($_POST['cname'][$i]??'');if($n==='')continue;
    $weight=(string)($_POST['weight'][$i]??'');$maximum=(string)($_POST['max'][$i]??'');
-   if(!preg_match('/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/',$weight)||!preg_match('/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/',$maximum)){flash('Weights and maximum scores must be valid numbers with at most two decimal places.');header($me);exit;}
+   if(!preg_match('/^-?(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/',$weight)||!preg_match('/^-?(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/',$maximum)){flash('Weights and maximum scores must be valid numbers with at most two decimal places.');header($me);exit;}
    $w=(float)$weight;$m=(float)$maximum;
-   if($w<=0||$m<=0){flash('Weights and max scores must be above zero.');header($me);exit;}$rows[]=[trim($p),$n,$w,$m];$sum+=$w;}
+   if($w<1||$w>100||$m<1||$m>100){flash('Weight and maximum score must each be between 1 and 100.');header($me);exit;}$rows[]=[trim($p),$n,$w,$m];$sum+=$w;}
   if($sum>100.00001){flash('Rubric weight cannot exceed 100%. Reduce the weights before saving.');header($me);exit;}
   if(abs($sum-100)>0.001){flash('Weights add up to '.number_format($sum,2).'%. They must total exactly 100.00%. Nothing was saved.');header($me);exit;}
   db()->beginTransaction();q('DELETE FROM event_criteria WHERE event_id=?',[$id]);
@@ -63,6 +64,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){check_csrf();$a=$_POST['a']??'';$me='Loc
  if($a==='reveal'){$on=(int)$_POST['on'];
   if($on&&!$sports&&q('SELECT COUNT(*) FROM event_judges WHERE event_id=? AND is_locked=0',[$id])->fetchColumn()){flash('Every judge must finalize their ballot before revealing winners.');header($me);exit;}
   q('UPDATE events SET reveal_winners=? WHERE event_id=?',[$on,$id]);header($me);exit;}
+ if($embedded){header($me);exit;}
 }
 $e=get_event($id);$crit=q('SELECT * FROM event_criteria WHERE event_id=? ORDER BY criteria_id',[$id])->fetchAll();
 $con=q('SELECT * FROM contestants WHERE event_id=? ORDER BY entry_number',[$id])->fetchAll();
@@ -71,23 +73,25 @@ $judges=q("SELECT * FROM users WHERE role='judge' ORDER BY full_name")->fetchAll
 $assigned=array_column(q('SELECT judge_id FROM event_judges WHERE event_id=?',[$id])->fetchAll(),'judge_id');
 $scorers=q("SELECT * FROM users WHERE role='scorer' ORDER BY full_name")->fetchAll();
 $assignedScorers=array_column(q('SELECT scorer_id FROM event_scorers WHERE event_id=?',[$id])->fetchAll(),'scorer_id');
-page_head($e['event_title']);?>
+if(!$embedded)page_head($e['event_title']);?>
+<?php if(!$embedded):?>
 <p><a class="btn ghost" href="index.php">&larr; Return to dashboard</a></p>
+<?php endif;?>
 <div class="bar"><h1><?=h($e['event_title'])?> <span class="tag <?=strtolower($e['status'])?>"><?=$e['status']?></span></h1>
 <div class="actions">
 <?php if($draft):?><form method="post"><?=csrf_field()?><input type="hidden" name="a" value="activate"><button class="btn">Activate event</button></form>
 <?php else:?><a class="btn ghost" href="report.php?event_id=<?=$id?>" target="_blank">Print tabulation sheet</a>
 <a class="btn ghost" href="display.php?event_id=<?=$id?>" target="_blank">Stage display</a>
 <form method="post"><?=csrf_field()?><input type="hidden" name="a" value="reveal"><input type="hidden" name="on" value="<?=$e['reveal_winners']?0:1?>"><button class="btn"><?=$e['reveal_winners']?'Hide winners':'Reveal Top 3'?></button></form>
-<?php if($e['status']==='Active'):?><form method="post" onsubmit="return confirm('Close this event?')"><?=csrf_field()?><input type="hidden" name="a" value="close"><button class="btn ghost">Close event</button></form><?php endif;endif;?></div></div>
+<?php if($e['status']==='Active'):?><form method="post" onsubmit="return confirm('Close this event?')"><?=csrf_field()?><input type="hidden" name="a" value="close"><button class="btn danger">Close event</button></form><?php endif;endif;?></div></div>
 <?php if(!$sports):?>
 <section class="card" id="rubric"><h2>Judging rubric</h2>
 <form method="post" id="rubric" data-locked="<?=$draft?0:1?>"><?=csrf_field()?><input type="hidden" name="a" value="criteria">
 <table><thead><tr><th>Portion</th><th>Criterion</th><th>Weight %</th><th>Max score</th><th></th></tr></thead><tbody id="rows">
 <?php foreach($crit?:[['portion_name'=>'','criteria_name'=>'','weight_percent'=>'','max_score'=>100]] as $c):?>
 <tr><td><input name="portion[]" value="<?=h($c['portion_name'])?>" placeholder="e.g. Runway"></td><td><input name="cname[]" value="<?=h($c['criteria_name'])?>" required></td>
-<td><input type="number" class="w" name="weight[]" step="0.01" min="0.01" max="100" value="<?=h($c['weight_percent'])?>" required></td>
-<td><input type="number" name="max[]" step="0.01" min="1" value="<?=h($c['max_score'])?>" required></td><td><button type="button" class="link danger rm">Remove</button></td></tr>
+<td><input type="number" class="w" name="weight[]" step="0.01" min="1" max="100" value="<?=h($c['weight_percent'])?>" required></td>
+<td><input type="number" name="max[]" step="0.01" min="1" max="100" value="<?=h($c['max_score'])?>" required></td><td><button type="button" class="link danger rm">Remove</button></td></tr>
 <?php endforeach;?></tbody><tfoot><tr><td colspan="2"><button type="button" class="btn ghost" id="addrow">Add criterion</button></td><td colspan="3"><strong id="total">0.00%</strong> <span id="totalmsg" aria-live="polite"></span></td></tr></tfoot></table>
 <?php if($draft):?><button class="btn" id="saverubric">Save rubric</button><?php else:?><p class="muted">The rubric is locked while the event is <?=strtolower($e['status'])?>.</p><?php endif;?></form></section>
 <section class="card"><h2>Board of judges</h2>
@@ -114,6 +118,6 @@ page_head($e['event_title']);?>
 <label>Grade and section<input name="section" placeholder="e.g. Grade 12 - DTech"></label>
 <label class="photo-field">Contestant photo <span class="muted">(optional, JPG/PNG/WebP)</span><input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label>
 </div><div class="register-actions"><button class="btn">Add contestant</button></div></form><?php endif;?></section>
-<?php if($sports):?><p><a class="btn" href="sports.php?event_id=<?=$id?>">View medal standings</a></p>
-<?php elseif($e['status']!=='Draft'):?><section class="card"><h2>Judge progress</h2><div id="progress" data-event="<?=$id?>" data-token="<?=csrf()?>"></div></section><?php endif;?>
-<?php page_foot();
+<?php if($sports):?><p><a class="btn" href="index.php?view=sports&amp;event_id=<?=$id?>">View medal standings</a></p>
+<?php elseif($e['status']!=='Draft'):?><section class="card"><h2>Judge progress</h2><div id="progress" data-event="<?=$id?>" data-token="<?=csrf()?>"<?=$embedded?' data-post-url="index.php?view=events&amp;event_id='.$id.'"':''?>></div></section><?php endif;?>
+<?php if(!$embedded)page_foot();

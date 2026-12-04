@@ -1,5 +1,6 @@
 /* Admin interactions: rubric validation, LRN validation, and live progress. */
 (function(){
+document.querySelectorAll('.notice.auto-dismiss').forEach(notice=>setTimeout(()=>notice.remove(),2000));
 const passwordToggle=document.querySelector('[data-password-toggle]');
 if(passwordToggle){
   const password=document.getElementById(passwordToggle.getAttribute('aria-controls'));
@@ -20,10 +21,10 @@ if(rows){
     const s=Math.round(sum()*100)/100,over=s>100.00001,exact=Math.abs(s-100)<0.005;
     tot.textContent=s.toFixed(2)+'%';tot.className=over?'bad':(exact?'ok':'');
     msg.className=over||weightWarning?'bad':'';
-    msg.textContent=weightWarning||(over?'Total exceeds 100%. Reduce the weights before saving.':(exact?'Exactly 100.00%. No percentage remains. Ready to save.':(100-s).toFixed(2)+'% remaining.'));
+    msg.textContent=weightWarning||(over?'Total exceeds 100%. Reduce the weights before saving.':(exact?'Ready to save.':(100-s).toFixed(2)+'% remaining.'));
     weights().forEach(input=>{
       const others=weights().filter(other=>other!==input).reduce((a,other)=>a+(parseFloat(other.value)||0),0);
-      input.max=Math.max(0,100-others).toFixed(2);
+      input.max=Math.max(1,100-others).toFixed(2);
     });
     if(add)add.disabled=form.dataset.locked==='1'||over||s>=99.995;
     if(btn)btn.disabled=form.dataset.locked==='1'||over||!exact;
@@ -31,7 +32,10 @@ if(rows){
   rows.addEventListener('input',e=>{
     if(!e.target.classList.contains('w')){calc();return;}
     const input=e.target,otherTotal=weights().filter(other=>other!==input).reduce((a,other)=>a+(parseFloat(other.value)||0),0),available=Math.max(0,100-otherTotal),value=parseFloat(input.value);
-    if(Number.isFinite(value)&&value>available+0.00001){input.value=available.toFixed(2);weightWarning='That weight exceeded the '+available.toFixed(2)+'% remaining. It was adjusted to keep the total at or below 100%.';}
+    if(Number.isFinite(value)&&value>available+0.00001){
+      if(available>=1){input.value=available.toFixed(2);weightWarning='Auto-adjusted to '+available.toFixed(2)+'% remaining.';}
+      else{input.value='1.00';weightWarning='Reduce other weights to leave at least 1.00% for this criterion.';}
+    }
     else weightWarning='';
     calc();
   });
@@ -61,11 +65,12 @@ if(lrn){
 const box=document.getElementById('progress');
 if(box){
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const postUrl=box.dataset.postUrl||`event.php?id=${box.dataset.event}`;
   async function poll(){try{const d=await (await fetch('api/status.php?event_id='+box.dataset.event)).json();
     box.innerHTML='<table><thead><tr><th>Judge</th><th>Progress</th><th>Ballot</th><th></th></tr></thead><tbody>'+(d.judges||[]).map(j=>{
       const p=j.needed?Math.round(100*j.done/j.needed):0;
       return `<tr><td>${esc(j.full_name)}</td><td><div class="bar-meter"><i style="width:${p}%"></i></div><small>${j.done} of ${j.needed} scores</small></td><td>${j.is_locked?'<span class="tag closed">Locked '+esc(j.locked_at||'')+'</span>':'<span class="tag">Scoring</span>'}</td>
-      <td class="r">${j.is_locked?`<form method="post" action="event.php?id=${box.dataset.event}"><input type="hidden" name="_t" value="${box.dataset.token}"><input type="hidden" name="a" value="unlock"><input type="hidden" name="jid" value="${j.judge_id}"><button class="link">Unlock ballot</button></form>`:''}</td></tr>`}).join('')+'</tbody></table>';
+      <td class="r">${j.is_locked?`<form method="post" action="${esc(postUrl)}"><input type="hidden" name="_t" value="${box.dataset.token}"><input type="hidden" name="a" value="unlock"><input type="hidden" name="jid" value="${j.judge_id}"><button class="link">Unlock ballot</button></form>`:''}</td></tr>`}).join('')+'</tbody></table>';
   }catch(e){}}
   poll();setInterval(poll,5000);
 }

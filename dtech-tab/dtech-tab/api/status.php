@@ -8,10 +8,17 @@ if($e['event_type']==='Sports_Tournament'){
   if($e['reveal_winners']){
     $ranked=array_values(array_filter($r['medals'],fn($x)=>(int)$x['pts']>0));
     $r['top3']=[];
-    foreach(array_slice($ranked,0,3) as $i=>$m)$r['top3'][]=[
-      'rank'=>$i+1,'name'=>$m['contestant_name'],'gold'=>(int)$m['g'],
-      'silver'=>(int)$m['s'],'bronze'=>(int)$m['b'],'points'=>(int)$m['pts']
-    ];
+    $rank=0;$previous=null;
+    foreach($ranked as $i=>$m){
+      $sameRank=$previous!==null&&(int)$m['g']===(int)$previous['g']&&(int)$m['s']===(int)$previous['s']&&(int)$m['b']===(int)$previous['b']&&(int)$m['pts']===(int)$previous['pts'];
+      if(!$sameRank)$rank=$i+1;
+      if($rank>3)break;
+      $r['top3'][]=[
+        'rank'=>$rank,'name'=>$m['contestant_name'],'gold'=>(int)$m['g'],
+        'silver'=>(int)$m['s'],'bronze'=>(int)$m['b'],'points'=>(int)$m['pts']
+      ];
+      $previous=$m;
+    }
   }
 }
 else{$r['judges']=judge_progress($eid);

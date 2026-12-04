@@ -6,7 +6,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){check_csrf();
   $err='Username or password is incorrect.';}
 page_head('Log in',false,'login-page');?>
 <section class="login" aria-labelledby="login-title"><img class="login-logo" src="assets/logo.png?v=3" alt="DTech logo">
-<p class="login-eyebrow">DTECH / EVENT TABULATION</p><h1 id="login-title">Welcome back</h1>
+<h1 id="login-title">EVENT TABULATION</h1>
 <p class="login-description">Sign in to manage events and tabulation.</p>
 <?php if($err)echo '<p class="notice err" role="alert">'.h($err).'</p>';?>
 <form method="post"><?=csrf_field()?><label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>

@@ -36,7 +36,7 @@ if(!$eid){
   <article class="report-item" data-report-id="<?=$eid?>">
     <?php include __DIR__.'/report_sheet.php';?>
     <div class="noprint report-actions">
-      <button class="btn" type="button" data-print-report>Print this sheet</button>
+      <button class="btn" type="button" data-print-report <?=!empty($isProvisional)?'disabled aria-disabled="true"':''?>>Print this sheet</button>
       <form method="post" onsubmit="return confirm('Remove this sheet from Reports? The event and scores will be kept.')">
         <?=csrf_field()?><input type="hidden" name="event_id" value="<?=$eid?>"><input type="hidden" name="action" value="<?=$showHidden?'restore':'remove'?>">
         <?php if($showHidden):?><button class="btn ghost" type="submit">Restore to Reports</button><?php else:?><button class="btn danger" type="submit">Remove from Reports</button><?php endif;?>

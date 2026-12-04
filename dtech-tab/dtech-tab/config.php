@@ -64,5 +64,5 @@ function page_head($title,$nav=true,$bodyClass=''){$u=user();?><!doctype html><h
 <title><?=h($title)?> | DTech Tabulation</title><link rel="stylesheet" href="<?=BASE?>assets/style.css?v=<?=filemtime(__DIR__.'/assets/style.css')?>"></head><body class="<?=h($bodyClass)?>">
 <?php if($nav):?><header class="top"><a class="brand" href="<?=BASE?>index.php"><img src="<?=BASE?>assets/logo.png?v=3" alt="DTech"><span>Event Tabulation</span></a>
 <nav><?php if($u):?><span class="who"><?=h($u['full_name'])?> (<?=h($u['role'])?>)</span><a class="logout-link" href="<?=BASE?>logout.php" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></a><?php endif;?></nav></header><?php endif;?><main><?php
-$f=flash();if($f)echo '<p class="notice">'.h($f).'</p>';}
+$f=flash();if($f)echo '<p class="notice auto-dismiss">'.h($f).'</p>';}
 function page_foot($js=''){echo '</main><script src="'.BASE.'assets/app.js?v='.filemtime(__DIR__.'/assets/app.js').'"></script>'.$js.'</body></html>';}
